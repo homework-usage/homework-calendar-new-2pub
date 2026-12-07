@@ -4,7 +4,6 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
 <title>Daily Homework + News Calendar</title>
-<!-- Supabase JS SDK -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root{
@@ -16,7 +15,6 @@
 --border:rgba(255,255,255,.10);
 --accent:#6ea8fe;
 --accent2:#7cf6c8;
---danger:#ff6b6b;
 --shadow: 0 10px 30px rgba(0,0,0,.35);
 --radius:14px;
 }
@@ -28,8 +26,11 @@ background: radial-gradient(1200px 800px at 20% 10%, #1b2a66 0%, var(--bg) 60%);
 color:var(--text);
 display:flex;
 justify-content:center;
+align-items:flex-start;
+min-height:100vh;
 padding:18px;
 }
+
 .app{
 width: min(1100px, 100%);
 display:grid;
@@ -167,9 +168,7 @@ background: rgba(255,255,255,.07);
 border-color: rgba(255,255,255,.18);
 transform: translateY(-1px);
 }
-.day.muted{
-opacity:.45;
-}
+.day.muted{ opacity:.45; }
 .day.selected{
 border-color: rgba(110,168,254,.65);
 background: rgba(110,168,254,.14);
@@ -202,9 +201,7 @@ white-space:nowrap;
 .pill.home{ color:#bfe5ff; border-color: rgba(110,168,254,.35); background: rgba(110,168,254,.10); }
 .pill.news{ color:#bffde7; border-color: rgba(124,246,200,.35); background: rgba(124,246,200,.10); }
 
-.content{
-padding:12px 14px 14px;
-}
+.content{ padding:12px 14px 14px; }
 .section{
 border:1px solid var(--border);
 border-radius: var(--radius);
@@ -275,11 +272,6 @@ line-height:1.25;
 font-size:14px;
 font-weight:600;
 }
-.item .right{
-display:flex;
-align-items:center;
-gap:8px;
-}
 .tag{
 font-size:11px;
 font-weight:900;
@@ -296,14 +288,6 @@ font-size:13px;
 padding:10px 2px 2px;
 }
 
-.footer-actions{
-display:flex;
-gap:10px;
-flex-wrap:wrap;
-align-items:center;
-justify-content:space-between;
-margin-top:10px;
-}
 .kbd{
 font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
 font-size: 12px;
@@ -316,12 +300,13 @@ color: var(--muted);
 </style>
 </head>
 <body>
+
 <div class="app">
 <header>
 <h1>Daily Homework + News Calendar</h1>
 <div class="meta">
-Click a day to view homework &amp; news
-<div style="margin-top:4px;">Status: <span id="syncStatus" class="kbd">Syncing...</span></div>
+<button id="refreshBtn" style="padding:4px 8px; font-size:11px; margin-right:6px;">Refresh</button>
+Status: <span id="syncStatus" class="kbd">Syncing...</span>
 </div>
 </header>
 
@@ -355,9 +340,6 @@ Click a day to view homework &amp; news
 <aside class="card">
 <div class="hd">
 <div class="title">For selected day</div>
-<div class="controls">
-<button id="refreshBtn" class="btn-accent" title="Refresh calendar data">Refresh</button>
-</div>
 </div>
 
 <div class="content">
@@ -374,9 +356,8 @@ Click a day to view homework &amp; news
 Homework
 <span class="badge" id="homeCountBadge">0 items</span>
 </h2>
-
 <div class="list" id="homeList"></div>
-<div class="empty" id="homeEmpty">No homework for this day yet.</div>
+<div class="empty" id="homeEmpty">No homework for this day.</div>
 </div>
 
 <div class="section">
@@ -384,15 +365,8 @@ Homework
 News
 <span class="badge" id="newsCountBadge">0 items</span>
 </h2>
-
 <div class="list" id="newsList"></div>
-<div class="empty" id="newsEmpty">No news for this day yet.</div>
-</div>
-
-<div class="footer-actions">
-<div class="selected-sub">
-Storage: <span class="kbd">Supabase Cloud (View Only)</span>
-</div>
+<div class="empty" id="newsEmpty">No news for this day.</div>
 </div>
 </div>
 </aside>
@@ -400,14 +374,12 @@ Storage: <span class="kbd">Supabase Cloud (View Only)</span>
 </div>
 
 <script>
-// ===== Supabase Cloud Configuration =====
 const SUPABASE_URL = "https://hyqcygzoeouyxlkrzuwn.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_RQxAe66E8cRnSwSIkB7yVg_h5yVsZEk";
 const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 
 let data = {};
 
-// ===== Cloud Sync Functions (Read-Only) =====
 async function loadData(){
 const statusEl = document.getElementById("syncStatus");
 if(statusEl) statusEl.textContent = "Syncing...";
@@ -431,7 +403,6 @@ updateSelectedPanel();
 renderMonth();
 }
 
-// ===== Date helpers =====
 function pad2(n){ return String(n).padStart(2,"0"); }
 function toISODate(d){
 return `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`;
@@ -439,20 +410,14 @@ return `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`;
 function sameDay(a, b){
 return a.getFullYear()===b.getFullYear() && a.getMonth()===b.getMonth() && a.getDate()===b.getDate();
 }
-
-function startOfMonth(d){
-return new Date(d.getFullYear(), d.getMonth(), 1);
-}
-function endOfMonth(d){
-return new Date(d.getFullYear(), d.getMonth()+1, 0);
-}
+function startOfMonth(d){ return new Date(d.getFullYear(), d.getMonth(), 1); }
+function endOfMonth(d){ return new Date(d.getFullYear(), d.getMonth()+1, 0); }
 function addDays(d, n){
 const x = new Date(d);
 x.setDate(x.getDate() + n);
 return x;
 }
 
-// ===== UI elements =====
 const monthTitle = document.getElementById("monthTitle");
 const daysGrid = document.getElementById("daysGrid");
 const prevBtn = document.getElementById("prevBtn");
@@ -470,22 +435,13 @@ const homeList = document.getElementById("homeList");
 const newsList = document.getElementById("newsList");
 const homeEmpty = document.getElementById("homeEmpty");
 const newsEmpty = document.getElementById("newsEmpty");
-
 const rangeHint = document.getElementById("rangeHint");
 
-// ===== State =====
 let viewMonth = new Date();
 let selectedDate = new Date();
 
-// ===== Rendering =====
 function getDayRecord(iso){
-if(!data[iso]){
-data[iso] = { homework: [], news: [] };
-}else{
-if(!Array.isArray(data[iso].homework)) data[iso].homework = [];
-if(!Array.isArray(data[iso].news)) data[iso].news = [];
-}
-return data[iso];
+return data[iso] || { homework: [], news: [] };
 }
 
 function formatLong(d){
@@ -495,7 +451,6 @@ return d.toLocaleDateString(undefined, { weekday:"long", year:"numeric", month:"
 function renderMonth(){
 const sm = startOfMonth(viewMonth);
 const em = endOfMonth(viewMonth);
-
 monthTitle.textContent = viewMonth.toLocaleDateString(undefined, { month:"long", year:"numeric" });
 
 const gridStart = addDays(sm, -sm.getDay());
@@ -503,19 +458,17 @@ const gridEnd = addDays(em, (6 - em.getDay()));
 rangeHint.textContent = `Showing ${gridStart.toLocaleDateString()} – ${gridEnd.toLocaleDateString()}`;
 
 daysGrid.innerHTML = "";
-
 const totalCells = 42;
 for(let i=0;i<totalCells;i++){
 const cellDate = addDays(gridStart, i);
 const iso = toISODate(cellDate);
-const record = data[iso] || { homework: [], news: [] };
+const record = getDayRecord(iso);
 const homeCount = (record.homework || []).length;
 const newsCount = (record.news || []).length;
 
 const cell = document.createElement("div");
 cell.className = "day";
-const inMonth = cellDate.getMonth() === viewMonth.getMonth();
-if(!inMonth) cell.classList.add("muted");
+if(cellDate.getMonth() !== viewMonth.getMonth()) cell.classList.add("muted");
 if(sameDay(cellDate, selectedDate)) cell.classList.add("selected");
 
 cell.setAttribute("role","button");
@@ -566,9 +519,7 @@ daysGrid.appendChild(cell);
 
 function renderList(listEl, items){
 listEl.innerHTML = "";
-if(items.length === 0){
-return false;
-}
+if(!items || items.length === 0) return false;
 
 for(const item of items){
 const row = document.createElement("div");
@@ -578,20 +529,14 @@ const text = document.createElement("div");
 text.className = "text";
 text.textContent = item.text;
 
-const right = document.createElement("div");
-right.className = "right";
-
 const tag = document.createElement("div");
 tag.className = "tag";
 tag.textContent = new Date(item.ts).toLocaleTimeString(undefined, { hour:"2-digit", minute:"2-digit" });
 
-right.appendChild(tag);
 row.appendChild(text);
-row.appendChild(right);
-
+row.appendChild(tag);
 listEl.appendChild(row);
 }
-
 return true;
 }
 
@@ -605,18 +550,17 @@ selectedDateISO.textContent = `ISO: ${iso}`;
 const now = new Date();
 todayBadge.textContent = sameDay(selectedDate, now) ? " Today" : "";
 
-// Homework
-homeCountBadge.textContent = `${rec.homework.length} item${rec.homework.length===1?"":"s"}`;
-const hasHome = renderList(homeList, rec.homework);
+const homeItems = rec.homework || [];
+homeCountBadge.textContent = `${homeItems.length} item${homeItems.length===1?"":"s"}`;
+const hasHome = renderList(homeList, homeItems);
 homeEmpty.style.display = hasHome ? "none" : "block";
 
-// News
-newsCountBadge.textContent = `${rec.news.length} item${rec.news.length===1?"":"s"}`;
-const hasNews = renderList(newsList, rec.news);
+const newsItems = rec.news || [];
+newsCountBadge.textContent = `${newsItems.length} item${newsItems.length===1?"":"s"}`;
+const hasNews = renderList(newsList, newsItems);
 newsEmpty.style.display = hasNews ? "none" : "block";
 }
 
-// ===== Navigation buttons =====
 prevBtn.addEventListener("click", ()=>{
 viewMonth = new Date(viewMonth.getFullYear(), viewMonth.getMonth()-1, 1);
 renderMonth();
@@ -634,14 +578,10 @@ renderMonth();
 });
 refreshBtn.addEventListener("click", loadData);
 
-// Auto-refresh every 30 seconds for live updates
-setInterval(loadData, 30000);
-
-// ===== Initial render & load =====
+// Initialize immediately on load
 selectedDate = new Date();
 selectedDate = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), selectedDate.getDate());
 viewMonth = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), 1);
-
 loadData();
 </script>
 </body>
